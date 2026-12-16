@@ -13,6 +13,7 @@ config_version=5
 config/name="Causatz"
 config/description="Photon drawing program."
 config/version="v1.0"
+run/main_scene="uid://ce2c774fg58fr"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]

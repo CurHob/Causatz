@@ -17,8 +17,11 @@ var source : Image
 @export var clipMinimum := 0.004
 @export_range(0,1) var clipFade := 0.2
 @export_subgroup("Deartifact (Slow, experimental)")
-@export var quality := Vector2i(10,10)
+@export var quality := Vector2i(1,1)
+@export var adaptive := false
 @export var blurMult := Vector2(50,50)
+@export var qualityScale := 2.0
+@export var qualityMin := 8
 var realMin : float
 var totalPxInv : float
 
@@ -44,7 +47,7 @@ func _ready() -> void:
 	source = sourceImage.get_image()
 	totalPxInv = causticsExposure / (source.get_width() * source.get_height() * passes * max(1, quality.x) * max(1, quality.y))
 	print("Inverse Area: ", totalPxInv)
-	dest = Image.create(targetSize.x, targetSize.y, false, Image.FORMAT_RGB16)
+	dest = Image.create(targetSize.x, targetSize.y, false, Image.FORMAT_RGBF)
 	final = Image.create(targetSize.x, targetSize.y, false, Image.FORMAT_RGB8)
 	tx = ImageTexture.create_from_image(dest)
 	texture = tx
@@ -75,32 +78,45 @@ func _process(delta: float) -> void:
 		var lastCoord : Vector2
 		for x in currentPass.get_width(): #Loop over 1 row on light POV image
 			var sourceColor := currentPass.get_pixel(x, currentRow) #Get pixel on light POV image
+			var nextColumn := currentPass.get_pixel(x, currentRow + (1 if currentRow < currentPass.get_height() / 2 else -1))  #Get pixel on next column
 			#Then, convert light POV pixel to photon coordinate on target image
 			var photonCoord := Vector2(sourceColor.r * targetSize.x, (1 - sourceColor.g) * targetSize.y)
-			if !sourceColor.b > 0.9:
+			var yPhotonCoord := Vector2(nextColumn.r * targetSize.x, (1 - nextColumn.g) * targetSize.y)
+			if !sourceColor.b > 0.01:
 				continue #Out-of-bounds pixel positions somehow choke the program if not manually checked (?!?!)
 			var ofst := photonCoord - lastCoord
-			var perp = Vector2(ofst.y, -ofst.x)
-			#print(ofst, " | ", perp)
+			var perp := photonCoord - yPhotonCoord
+			var rowTravelH : float = ofst.length()
+			var rowTravelV : float = perp.length()
+			var aq := quality
+			var photonValue = 1
+			if adaptive:
+				while rowTravelH * blurMult.x / qualityScale < aq.x:
+					aq.x /= 2
+					photonValue *= 2
+				while rowTravelV * blurMult.y / qualityScale < aq.y:
+					aq.y /= 2
+					photonValue *= 2
+				
 			
 			#Use multiple photons to blur less concentrated caustics areas
 			#The more photonCoord moved, the sparser the caustics
 			#If quality dimension is NOT more than 1, then center the position in that dimension
-			for p in max(1, quality.x): 
-				for q in max(1, quality.y): 
+			#While one dimension is larger, cut in half
+			#While grid is larger than some min size, scale grid by 0.717 and multiply the Photon by 2
+			#Min size is min quality (5), or blur size / quality scale (whichever is bigger)
+			for xPos in max(1, aq.x): 
+				for yPos in max(1, aq.y): 
 					#Create value scaled on division, but for now just multiply by blur
 					#TO-DO: Adaptive photons quality
-					var samplePos = Vector2.ZERO if quality.y < 2 else lerp(-ofst, ofst, float(q) / (1 - quality.y)) * blurMult.y
-					samplePos += Vector2.ZERO if quality.x < 2 else lerp(-perp, perp, float(p) / (1 - quality.x)) * blurMult.x
-					if quality.x == 1:
-						samplePos.x = 0
-					if quality.y == 1:
-						samplePos.y = 0
-					var sampleCoord = photonCoord + samplePos
+					var samplePos : Vector2 = Vector2.ZERO if quality.y < 2 else lerp(-ofst, ofst, float(yPos) / (1 - quality.y)) * blurMult.y
+					samplePos += Vector2.ZERO if quality.x < 2 else lerp(-perp, perp, float(xPos) / (1 - quality.x)) * blurMult.x
+					var sampleCoord := photonCoord + samplePos
 					#If out of bounds, continue
 					if sampleCoord.x < 0 or sampleCoord.x >= targetSize.x or sampleCoord.y >= targetSize.y or sampleCoord.y < 0:
 						continue
-					dest.set_pixelv(sampleCoord, dest.get_pixelv(sampleCoord) + (photon)) #Add photon to target image (min. 16-bit value)
+					dest.set_pixelv(sampleCoord, dest.get_pixelv(sampleCoord) + (photon * photonValue * sourceColor.b)) #Add photon to target image (min. 16-bit value)
+					
 					drawPx(sampleCoord)
 			
 			lastCoord = photonCoord
@@ -139,8 +155,8 @@ func drawPx(dstCoord : Vector2):
 	destPx = destPx.linear_to_srgb()
 	if destPx.v < realMin:
 		return
-	var clipMult = min((destPx.v - realMin) / (clipMinimum - realMin), 1)
-	clipMult = smoothstep(0, 1, clipMult)
-	if !enableClipping:
-		clipMult = 1
+	var clipMult = 1
+	if enableClipping:
+		clipMult = min((destPx.v - realMin) / (clipMinimum - realMin), 1)
+		clipMult = smoothstep(0, 1, clipMult)
 	final.set_pixel(dstCoord.x, dstCoord.y, destPx * clipMult)

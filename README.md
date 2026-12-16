@@ -46,7 +46,7 @@ Speaking of Resolution, you want to set that very high (at least 4K, depending o
 
 
 
-* Step 7. Go to your Render tab and set the sampling amount to 1. Any higher is unnecessary, as sampling each pixel 2 times would average their values, not increase the amount of pixels, each of which act as one photon. Render the image. You should have what looks something like a normal map. Now save the image (Image > Save) into the Causatz project folder as an EXR, and in Raw color space, so that the image values in your render are respected with no color transformations applied to it. Now you have an image containing data about where on the surface photons hit.
+* Step 7. Go to your Render tab and set the sampling amount to 1. Any higher is unnecessary, as sampling each pixel 2 times would average their values, not increase the amount of pixels, each of which act as one photon. Render the image. You should have what looks something like a normal map. Now save the image (Image > Save) into the Causatz project folder as an EXR, and in Raw color space, so that the image values in your render are respected with no color transformations applied to it. Now you have an image containing data about where on the surface photons hit.	
 
 
 
