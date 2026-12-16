@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ce2c774fg58fr"]
 
 [ext_resource type="Script" uid="uid://dahpeiyebxl76" path="res://DrawPhotons.gd" id="1_b7hkc"]
-[ext_resource type="Texture2D" uid="uid://b0rqu06cv31p5" path="res://TexRough.exr" id="2_b7hkc"]
+[ext_resource type="Texture2D" uid="uid://bgxcb0hbujqgs" path="res://LightPOV.exr" id="2_b7hkc"]
 [ext_resource type="Script" uid="uid://bgi4aewupi3ji" path="res://Causatz_Base/moveCursor.gd" id="3_b7hkc"]
 [ext_resource type="Script" uid="uid://bxbpk58cbuhwf" path="res://Causatz_Base/MouseNavigate.gd" id="4_sx1it"]
 
@@ -10,16 +10,13 @@
 [node name="DestImage" type="Sprite2D" parent="." unique_id=643890091]
 script = ExtResource("1_b7hkc")
 sourceImage = ExtResource("2_b7hkc")
-targetSize = Vector2i(512, 512)
 imageName = "CausticsBlender"
 causticsExposure = 1000.0
 enableClipping = true
 clipFade = 0.463
-quality = Vector2i(32, 32)
-adaptive = true
-blurMult = Vector2(3, 3)
+quality = Vector2i(8, 8)
+blurMult = Vector2(10, 10)
 qualityScale = 1.0
-qualityMin = 3
 drawSpeed = 100
 passes = 1
 pass1Number = 360

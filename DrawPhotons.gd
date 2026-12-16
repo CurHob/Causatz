@@ -21,7 +21,7 @@ var source : Image
 @export var adaptive := false
 @export var blurMult := Vector2(50,50)
 @export var qualityScale := 2.0
-@export var qualityMin := 8
+@export var qualityMin := Vector2i(4, 4)
 var realMin : float
 var totalPxInv : float
 
@@ -82,22 +82,25 @@ func _process(delta: float) -> void:
 			#Then, convert light POV pixel to photon coordinate on target image
 			var photonCoord := Vector2(sourceColor.r * targetSize.x, (1 - sourceColor.g) * targetSize.y)
 			var yPhotonCoord := Vector2(nextColumn.r * targetSize.x, (1 - nextColumn.g) * targetSize.y)
-			if !sourceColor.b > 0.01:
+			if sourceColor.b < randf() + 0.01:
 				continue #Out-of-bounds pixel positions somehow choke the program if not manually checked (?!?!)
 			var ofst := photonCoord - lastCoord
-			var perp := photonCoord - yPhotonCoord
+			var perp := Vector2(ofst.y, -ofst.x)
+			#var perp := photonCoord - yPhotonCoord
 			var rowTravelH : float = ofst.length()
 			var rowTravelV : float = perp.length()
 			var aq := quality
-			var photonValue = 1
+			var photonValue = sourceColor.b
+			var invScl = 1.0 / qualityScale
+			
 			if adaptive:
-				while rowTravelH * blurMult.x / qualityScale < aq.x:
+				while max(rowTravelH * blurMult.x * invScl, qualityMin.x) < aq.x:
 					aq.x /= 2
 					photonValue *= 2
-				while rowTravelV * blurMult.y / qualityScale < aq.y:
+				while max(rowTravelV * blurMult.y * invScl, qualityMin.y) < aq.y:
 					aq.y /= 2
 					photonValue *= 2
-				
+			
 			
 			#Use multiple photons to blur less concentrated caustics areas
 			#The more photonCoord moved, the sparser the caustics
@@ -108,7 +111,6 @@ func _process(delta: float) -> void:
 			for xPos in max(1, aq.x): 
 				for yPos in max(1, aq.y): 
 					#Create value scaled on division, but for now just multiply by blur
-					#TO-DO: Adaptive photons quality
 					var samplePos : Vector2 = Vector2.ZERO if quality.y < 2 else lerp(-ofst, ofst, float(yPos) / (1 - quality.y)) * blurMult.y
 					samplePos += Vector2.ZERO if quality.x < 2 else lerp(-perp, perp, float(xPos) / (1 - quality.x)) * blurMult.x
 					var sampleCoord := photonCoord + samplePos
@@ -150,8 +152,8 @@ func _process(delta: float) -> void:
 	
 func drawPx(dstCoord : Vector2):
 	var destPx : Color = dest.get_pixel(dstCoord.x, dstCoord.y) * causticsColor * totalPxInv * targetSize.x * targetSize.y
-	#if destPx == Color.BLACK:
-	#	continue
+	if destPx == Color.BLACK:
+		return
 	destPx = destPx.linear_to_srgb()
 	if destPx.v < realMin:
 		return
