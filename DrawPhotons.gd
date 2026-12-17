@@ -17,9 +17,9 @@ var source : Image
 @export var clipMinimum := 0.004
 @export_range(0,1) var clipFade := 0.2
 @export_subgroup("Deartifact (Slow, experimental)")
-@export var quality := Vector2i(1,1)
-@export var adaptive := false
-@export var blurMult := Vector2(50,50)
+@export var quality := Vector2i(32,32) ##Sampling grid for each photon. Set to a PO2 number (8, 16, 32 etc.) for the sake of accuracy.
+@export var adaptive := true ##Cuts grid for photons with small differentials in half. Works best when Quality consists of PO2 numbers.
+@export var blurMult := Vector2(2,2)
 @export var qualityScale := 2.0
 @export var qualityMin := Vector2i(4, 4)
 var realMin : float
@@ -70,23 +70,26 @@ func _process(delta: float) -> void:
 	
 	var frameStartTime := Time.get_ticks_msec()
 	for row in drawSpeed: #Draw a maximum of this number of rows from light POV image on current frame
-		print("DRAWING ROW")
 		
 		if currentRow >= currentPass.get_height():
 			break
 		var rowSectionStarted := false
-		var lastCoord : Vector2
+		var lastCoordInRow : Vector2
+		var lastBlueInRow : float
 		for x in currentPass.get_width(): #Loop over 1 row on light POV image
 			var sourceColor := currentPass.get_pixel(x, currentRow) #Get pixel on light POV image
-			var nextColumn := currentPass.get_pixel(x, currentRow + (1 if currentRow < currentPass.get_height() / 2 else -1))  #Get pixel on next column
+			var nextColumn := currentPass.get_pixel(x, currentRow + 1)  #Get pixel on next column
+			
 			#Then, convert light POV pixel to photon coordinate on target image
 			var photonCoord := Vector2(sourceColor.r * targetSize.x, (1 - sourceColor.g) * targetSize.y)
 			var yPhotonCoord := Vector2(nextColumn.r * targetSize.x, (1 - nextColumn.g) * targetSize.y)
-			if sourceColor.b < randf() + 0.01:
+			print(lastBlueInRow)
+			if sourceColor.b < 0.01 or lastBlueInRow < 0.01 or nextColumn.b < 0.01:
+				lastBlueInRow = sourceColor.b
 				continue #Out-of-bounds pixel positions somehow choke the program if not manually checked (?!?!)
-			var ofst := photonCoord - lastCoord
-			var perp := Vector2(ofst.y, -ofst.x)
-			#var perp := photonCoord - yPhotonCoord
+			var ofst := photonCoord - lastCoordInRow
+			#var perp := Vector2(ofst.y, -ofst.x)
+			var perp := photonCoord - yPhotonCoord
 			var rowTravelH : float = ofst.length()
 			var rowTravelV : float = perp.length()
 			var aq := quality
@@ -121,7 +124,8 @@ func _process(delta: float) -> void:
 					
 					drawPx(sampleCoord)
 			
-			lastCoord = photonCoord
+			lastCoordInRow = photonCoord
+			lastBlueInRow = sourceColor.b
 		currentRow += 1
 		if Time.get_ticks_msec() - frameStartTime > 1000.0 / minFrameRate: #Stop drawing if frame is too slow
 			break

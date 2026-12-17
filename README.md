@@ -189,4 +189,3 @@ Per-pass Hue (dispersion)
 Adaptive De-artifact quality (based on estimated sparseness)
 
 Textured caustics (based on B channel)
-

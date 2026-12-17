@@ -11,12 +11,6 @@
 script = ExtResource("1_b7hkc")
 sourceImage = ExtResource("2_b7hkc")
 imageName = "CausticsBlender"
-causticsExposure = 1000.0
-enableClipping = true
-clipFade = 0.463
-quality = Vector2i(8, 8)
-blurMult = Vector2(10, 10)
-qualityScale = 1.0
 drawSpeed = 100
 passes = 1
 pass1Number = 360
