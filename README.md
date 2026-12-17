@@ -7,7 +7,9 @@ Disclaimer: Causatz was not designed to outperform caustic lighting solvers, lik
 
 
 \###Only one "light source" can be used
+
 ###Objects must be purely Gloss. or purely Refraction. They cannot have tint variation that affects the caustic lighting, because the color data in the Light POV determines where each photon is on the ground
+
 ###The ground UVs visible in the Light POV cannot overlap
 
 
@@ -68,7 +70,7 @@ Optional: If you want to have a texture cast shadows in your caustics (like ther
 
 
 
-* Step 7. Go to your Render tab and set the sampling amount to 1. Any higher is unnecessary, as sampling each pixel 2 times would average their values, not increase the amount of *pixels in the Light POV* ("Photons"). Render the image. You should have what looks something like a normal map. Now save the image (Image -> Save) into the Causatz project folder as an EXR. EXR images store high dynamic range values for each pixel, so Blender actually doesn't do any color management when saving them. Theoretically the "Float (Full)" setting shouldn't be needed for 0-1 image coordinates, but the format is designed to store HDR data outside that range, so perhaps this is why in my experience, "Float (Half)", which is 16-bit, made a noticeable difference to the where photons are drawn. So I'd keep it at Full, especially to use De-Artifacting.
+* Step 7. Go to your Render tab and set the sampling amount to 1. Any higher is unnecessary, as sampling each pixel 2 times would average their values, not increase the amount of *pixels in the Light POV* ("Photons"). Render the image. You should have what looks something like a normal map. Now save the image (Image -> Save) into the Causatz project folder as an EXR. EXR images store high dynamic range values for each pixel, so Blender actually doesn't do any color management when saving them. Theoretically the "Float (Full)" setting shouldn't be needed for 0-1 image coordinates, but the format is designed to store HDR data outside that range, so perhaps this is why in my experience, "Float (Half)", which is 16-bit, made a noticeable difference to where photons are drawn. So I'd keep it at Full, especially to use De-Artifacting.
 
 
 
